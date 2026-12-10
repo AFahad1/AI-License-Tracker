@@ -1,11 +1,17 @@
 from collections.abc import Iterator
 from typing import Any
 
+import psycopg
 from psycopg import Connection
 from psycopg.rows import dict_row
+from psycopg.types.numeric import FloatLoader
 from psycopg_pool import ConnectionPool
 
 from app.config import get_settings
+
+# Postgres returns sums/money as NUMERIC, which would reach the frontend as JSON strings.
+# Load them as floats so the API returns real numbers.
+psycopg.adapters.register_loader("numeric", FloatLoader)
 
 _pool: ConnectionPool | None = None
 

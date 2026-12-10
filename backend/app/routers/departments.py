@@ -30,7 +30,7 @@ def department_usage(conn: Connection = Depends(get_conn)) -> list[dict]:
                  where e.department_id = d.id and e.status <> 'left') as headcount,
                count(s.assignment_id)                              as seats_assigned,
                count(distinct s.employee_id) filter (where u.prompts > 0) as active_users_30d,
-               coalesce(sum(u.prompts), 0)                         as prompts_30d,
+               coalesce(sum(u.prompts), 0)::bigint                 as prompts_30d,
                coalesce(sum(s.cost_per_seat_monthly), 0)           as monthly_cost
         from departments d
         left join seats s   on s.department_id = d.id

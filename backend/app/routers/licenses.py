@@ -33,7 +33,7 @@ def license_assignments(license_id: UUID, conn: Connection = Depends(get_conn)) 
         """
         select la.id as assignment_id, e.id as employee_id, e.full_name, e.email,
                e.status as employee_status, d.name as department, la.assigned_on,
-               coalesce(sum(u.prompts) filter (where u.usage_date >= current_date - 30), 0)
+               coalesce(sum(u.prompts) filter (where u.usage_date >= current_date - 30), 0)::bigint
                    as prompts_30d,
                count(u.*) filter (where u.usage_date >= current_date - 30 and u.prompts > 0)
                    as active_days_30d,
