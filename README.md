@@ -2,7 +2,7 @@
 
 Helps the Head of IT see how the organisation's AI licences (ChatGPT, Claude, Copilot, Gemini…)
 are actually used: seat utilisation, idle seats, spend per active user, usage by department,
-and upcoming renewals. It runs on **mock data**, with one organisation and no login.
+and upcoming renewals. One organisation, no login. The website shows every seat in a table with a filter for every column.
 
 ## Architecture
 
@@ -17,7 +17,7 @@ frontend/  Next.js (TypeScript, Tailwind)  ──HTTP──▶  backend/  FastAP
 | Backend API | FastAPI, psycopg 3 (connection pool) | Render (Python web service) |
 | Database | Postgres | Supabase |
 | Schema | Plain SQL migrations in `supabase/migrations/` | applied by `backend/scripts/migrate.py` |
-| Mock data | `backend/scripts/seed.py` (deterministic) | — |
+| Seat data | `data/seats.csv` (git-ignored), loaded by `backend/scripts/import_seats.py` | — |
 
 Only the backend talks to the database. Row-level security is enabled on every table with
 no policies, so Supabase's public REST API (anon key) cannot read the data.
@@ -42,7 +42,7 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows  (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements-dev.txt
 python -m scripts.migrate         # create tables in Supabase
-python -m scripts.seed --yes      # load mock data (wipes existing data)
+python -m scripts.import_seats --yes  # load data/seats.csv (replaces the seats table)
 uvicorn app.main:app --reload     # http://localhost:8000  (API docs at /docs)
 pytest
 
@@ -57,12 +57,9 @@ npm run dev                       # http://localhost:3000
 | Endpoint | Returns |
 |---|---|
 | `GET /health`, `GET /health/db` | Liveness, database connectivity |
-| `GET /api/summary` | Headline totals: seats, active seats, monthly spend, unused spend, renewals |
-| `GET /api/licenses` | Every licence with utilisation and cost per active user |
-| `GET /api/licenses/{id}` / `/assignments` | One licence, and its seat holders with 30-day usage |
-| `GET /api/departments/usage` | Seats, active users, prompts and cost per department |
-| `GET /api/usage/trend?days=30` | Daily active users and prompts per tool |
-| `GET /api/employees/idle?days=30` | Seat holders with no usage in the period |
+| `GET /api/seats` | Every licence seat as stored, plus its current Action (Keep / Nudged / Disabled) and Action date. Nudges past their 7 days are settled first |
+| `POST /api/actions` | `{"action": "disable" \| "nudge" \| "restore", "seat_ids": [...]}`: records the action and the email text for each seat |
+| `GET /api/actions` | The action log (`seat_actions` table), newest first |
 
 ## Database changes
 
@@ -76,6 +73,6 @@ Never edit a migration that has already been applied. Add a new one instead.
 2. In Render: **New → Blueprint**, select the repo. `render.yaml` creates both services.
 3. Fill in the secret env vars when prompted: `DATABASE_URL` and `CORS_ORIGINS` (frontend URL) on
    the API, and `NEXT_PUBLIC_API_URL` (API URL) on the web service.
-4. Run migrations and the seed from your machine against the Supabase database (see above).
+4. Run the migrations and the seats import from your machine against the Supabase database (see above).
 
 Pushes to `main` redeploy both services automatically.

@@ -6,7 +6,7 @@ from psycopg import Connection
 
 from app.config import get_settings
 from app.db import close_pool, get_conn, open_pool
-from app.routers import dashboard, departments, licenses
+from app.routers import actions, seats
 
 
 @asynccontextmanager
@@ -22,7 +22,7 @@ app = FastAPI(title="AI License Tracker API", version="0.1.0", lifespan=lifespan
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -38,6 +38,5 @@ def health_db(conn: Connection = Depends(get_conn)) -> dict:
     return {"status": "ok", "database": "reachable"}
 
 
-app.include_router(dashboard.router)
-app.include_router(licenses.router)
-app.include_router(departments.router)
+app.include_router(seats.router)
+app.include_router(actions.router)

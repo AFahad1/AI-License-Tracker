@@ -13,5 +13,5 @@ def test_health():
 def test_openapi_lists_routes():
     with TestClient(app) as client:
         paths = client.get("/openapi.json").json()["paths"]
-    for p in ["/api/summary", "/api/licenses", "/api/departments/usage", "/api/usage/trend"]:
-        assert p in paths
+    assert "/api/seats" in paths
+    assert "/api/actions" in paths

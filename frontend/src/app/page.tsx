@@ -1,67 +1,121 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { API_URL, apiGet, type Summary } from "@/lib/api";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { LoadNotice, SiteHeader } from "@/components/SiteHeader";
+import { ZoneDetail } from "@/components/ZoneDetail";
+import { ZoneLegend, ZonePie } from "@/components/ZonePie";
+import type { Seat } from "@/lib/columns";
+import { useSeats } from "@/lib/useSeats";
+import { ZONES, formatMoney, formatPct, zoneTotals, type ZoneId } from "@/lib/zones";
 
-type Status = { api: string; db: string };
-
-const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
-
-// Placeholder home page: proves frontend -> API -> Supabase is wired up.
-// The real dashboard UI replaces this.
-export default function Home() {
-  const [status, setStatus] = useState<Status>({ api: "checking…", db: "checking…" });
-  const [summary, setSummary] = useState<Summary | null>(null);
-
-  useEffect(() => {
-    apiGet<{ status: string }>("/health")
-      .then((r) => setStatus((s) => ({ ...s, api: r.status })))
-      .catch((e) => setStatus((s) => ({ ...s, api: `error: ${e.message}` })));
-    apiGet<{ status: string }>("/health/db")
-      .then((r) => setStatus((s) => ({ ...s, db: r.status })))
-      .catch((e) => setStatus((s) => ({ ...s, db: `error: ${e.message}` })));
-    apiGet<Summary>("/api/summary").then(setSummary).catch(() => setSummary(null));
-  }, []);
+function Overview({ seats }: { seats: Seat[] }) {
+  const totals = useMemo(() => zoneTotals(seats), [seats]);
+  const [selected, setSelected] = useState<ZoneId>("red");
+  const total = seats.length;
+  const unused = totals.red;
+  const rarely = totals.orange;
 
   return (
-    <main className="mx-auto w-full max-w-3xl p-10 font-sans">
-      <h1 className="text-3xl font-semibold">AI License Tracker</h1>
-      <p className="mt-2 text-sm text-neutral-500">Infrastructure check · API: {API_URL}</p>
-
-      <section className="mt-8 grid grid-cols-2 gap-4">
-        <StatusCard label="Backend API" value={status.api} />
-        <StatusCard label="Supabase database" value={status.db} />
+    <>
+      {/* 1 & 2 — the two numbers that matter */}
+      <section className="headline-figures" aria-label="Key figures">
+        <div className="figure-card">
+          <p className="figure-label">Seats not being used</p>
+          <p className="figure-value">{unused.seats.toLocaleString("en-GB")}</p>
+          <p className="figure-text">
+            of {total.toLocaleString("en-GB")} seats ({formatPct(unused.seats, total)}) had no active days in the last
+            30 days. Another <strong>{rarely.seats.toLocaleString("en-GB")}</strong> are used once a week or less.
+          </p>
+        </div>
+        <div className="figure-card">
+          <p className="figure-label">You could save</p>
+          <p className="figure-value">
+            {formatMoney(unused.cost)}
+            <span className="figure-unit"> a month</span>
+          </p>
+          <p className="figure-text">
+            by reclaiming the unused seats. Up to <strong>{formatMoney(unused.cost + rarely.cost)} a month</strong> if
+            you also reclaim the rarely used ones.
+          </p>
+        </div>
       </section>
 
-      {summary && (
-        <section className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Stat label="Licences" value={summary.total_licenses} />
-          <Stat label="Seats purchased" value={summary.seats_purchased} />
-          <Stat label="Active seats (30d)" value={summary.active_seats_30d} />
-          <Stat label="Idle seats" value={summary.seats_idle} />
-          <Stat label="Monthly spend" value={gbp.format(summary.monthly_spend)} />
-          <Stat label="Unused spend / month" value={gbp.format(summary.monthly_spend_unused)} />
-        </section>
-      )}
-    </main>
+      {/* 3 — the pie, with an explanation of the selected slice */}
+      <section className="section">
+        <p className="eyebrow">Where every seat stands</p>
+        <h2 className="section-title">How much each seat is used</h2>
+        <div className="pie-layout">
+          <div className="pie-col">
+            <ZonePie totals={totals} selected={selected} onSelect={setSelected} title="Seats by usage zone" />
+            <ZoneLegend totals={totals} selected={selected} onSelect={setSelected} />
+          </div>
+          <ZoneDetail zoneId={selected} totals={totals} total={total} />
+        </div>
+      </section>
+
+      {/* 4 — what each colour means */}
+      <section className="section">
+        <p className="eyebrow">What the colours mean</p>
+        <h2 className="section-title">Three zones, sorted by use</h2>
+        <div className="zone-cards">
+          {ZONES.map((z, i) => (
+            <button
+              key={z.id}
+              type="button"
+              className="zone-card"
+              style={{ ["--zone" as string]: z.colour }}
+              aria-pressed={selected === z.id}
+              onClick={() => setSelected(z.id)}
+            >
+              <span className="zone-num" aria-hidden>
+                {i + 1}
+              </span>
+              <span className="zone-card-label">
+                {z.short} · {z.name}
+              </span>
+              <span className="zone-card-title">{z.headline}</span>
+              <span className="zone-card-text">{z.summary}</span>
+              <span className="zone-card-count">
+                {totals[z.id].seats.toLocaleString("en-GB")} seats <span aria-hidden>→</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="section cta">
+        <Link href="/seats" className="btn btn-primary">
+          See every seat <span aria-hidden>→</span>
+        </Link>
+      </section>
+    </>
   );
 }
 
-function StatusCard({ label, value }: { label: string; value: string }) {
-  const ok = value === "ok";
-  return (
-    <div className="rounded-lg border p-4">
-      <div className="text-sm text-neutral-500">{label}</div>
-      <div className={`mt-1 font-medium ${ok ? "text-green-600" : "text-amber-600"}`}>{value}</div>
-    </div>
-  );
-}
+export default function Home() {
+  const { state } = useSeats();
 
-function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-lg border p-4">
-      <div className="text-sm text-neutral-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold">{value}</div>
-    </div>
+    <>
+      <SiteHeader />
+
+      <main className="page-wrap" style={{ paddingTop: 48 }}>
+        <p className="eyebrow">IT · AI licence usage</p>
+        <h1 className="hero-title">
+          Who isn&apos;t using their AI seat. <em>And what it costs.</em>
+        </h1>
+        <p className="lead">
+          Every seat is sorted by how often it was used in the last 30 days. Start with the red ones: nobody is using
+          them.
+        </p>
+
+        {state.status === "ready" ? (
+          <Overview seats={state.seats} />
+        ) : (
+          <LoadNotice status={state.status} message={state.status === "error" ? state.message : undefined} />
+        )}
+      </main>
+    </>
   );
 }

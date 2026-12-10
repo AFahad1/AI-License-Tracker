@@ -8,14 +8,14 @@ export async function apiGet<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export type Summary = {
-  total_licenses: number;
-  seats_purchased: number;
-  seats_assigned: number;
-  active_seats_30d: number;
-  seats_unassigned: number;
-  seats_idle: number;
-  monthly_spend: number;
-  monthly_spend_unused: number;
-  renewals_next_90d: number;
-};
+export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`${res.status} ${res.statusText} for ${path}`);
+  }
+  return res.json() as Promise<T>;
+}
