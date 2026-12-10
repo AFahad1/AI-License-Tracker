@@ -12,13 +12,13 @@ export default function SeatsPage() {
       <SiteHeader />
 
       <main className="page-wrap" style={{ paddingTop: 48 }}>
-        <p className="eyebrow">IT · AI licence seats</p>
+        <p className="eyebrow">IT · Take action</p>
         <h1 className="hero-title">
-          Every AI seat in one place. <em>Filter it.</em>
+          Take back unused seats. <em>Filter by colour, then act.</em>
         </h1>
         <p className="lead">
-          One row per licence seat, across every vendor. Each column has its own filter. Narrow it
-          down to the seats you want to look at.
+          Filter to the seats nobody is using, tick them, then remove the licences or nudge the people
+          first. Every action is saved with its date, and you can restore a seat at any time.
         </p>
 
         {state.status === "ready" ? (
