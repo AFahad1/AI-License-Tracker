@@ -32,7 +32,6 @@ All local settings live in one **repo-root `.env`** (git-ignored), shared by bot
 | `DATABASE_URL` | backend | Supabase → Project Settings → Database → connection string (pooler URI) |
 | `CORS_ORIGINS` | backend | Comma-separated frontend URLs |
 | `NEXT_PUBLIC_API_URL` | frontend | Backend URL; baked in at build time |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | — | Reserved; not used yet |
 
 ## Local development
 
